@@ -4,6 +4,7 @@ import argparse
 import json
 import sqlite3
 from contextlib import closing, contextmanager
+from dataclasses import asdict
 from pathlib import Path
 
 from diagram import render_dot
@@ -77,6 +78,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("database", nargs="?", type=Path, help="SQLite file")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--schema-json", action="store_true", help="export schema metadata as JSON")
     mode.add_argument("--diagram", action="store_true", help="export Graphviz DOT")
     mode.add_argument("--relationships", action="store_true",
                       help="list declared foreign keys")
@@ -95,6 +97,9 @@ def main() -> None:
                 limit = 10 if args.limit is None else args.limit
                 print(json.dumps(preview(db, schema, args.preview, limit, args.column), indent=2))
                 return
+        if args.schema_json:
+            print(json.dumps({"version": 1, **asdict(schema)}, indent=2))
+            return
         if args.diagram:
             print(render_dot(schema))
             return

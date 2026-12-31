@@ -79,6 +79,14 @@ python3 querylens.py path/to/shop.db --preview customers --limit 10
 
 Repeat `--column` to select fields in the order you want. Preview prints local row values as JSON and represents blobs by their sizes. Use it only for tables you intend to inspect. The default is 10 rows, with a maximum of 100. Samples have no guaranteed order. Schema inspection, diagrams and join planning still use metadata.
 
+## Export metadata for another tool
+
+```sh
+python3 querylens.py path/to/shop.db --schema-json > schema.json
+```
+
+Version 1 includes a map of table names to columns and an array of foreign keys. Each foreign key includes its child, parent, ordered column pairs and any resolution issue. Column key positions are one-based. A value of zero means the column is outside the primary key. The export contains schema metadata.
+
 ## How it works
 
 | Module | Responsibility |
@@ -105,4 +113,4 @@ Tests cover read-only opening, missing files, composite keys, quoted identifiers
 
 ## Next milestone
 
-Add a structured schema export for other tools. Natural-language suggestions are a later milestone.
+Compare two schema exports to review database changes. Natural-language suggestions are a later milestone.

@@ -11,6 +11,7 @@ from diagram import render_dot
 from joins import find_joins, render_sql
 from preview import preview
 from schema import Schema, read_schema
+from schema_diff import compare_exports
 
 
 def describe_schema(schema: Schema) -> list[str]:
@@ -78,6 +79,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("database", nargs="?", type=Path, help="SQLite file")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--compare-schema", nargs=2, type=Path, metavar=("BASE", "HEAD"),
+                      help="compare two QueryLens JSON exports")
     mode.add_argument("--schema-json", action="store_true", help="export schema metadata as JSON")
     mode.add_argument("--diagram", action="store_true", help="export Graphviz DOT")
     mode.add_argument("--relationships", action="store_true",
@@ -90,7 +93,13 @@ def main() -> None:
     args = parser.parse_args()
     if args.preview is None and (args.limit is not None or args.column):
         parser.error("--limit and --column require --preview")
+    if args.compare_schema and args.database:
+        parser.error("--compare-schema expects two JSON exports without a database path")
     try:
+        if args.compare_schema:
+            diff = compare_exports(*args.compare_schema)
+            print(json.dumps(diff, indent=2))
+            return
         with open_database(args.database) as db:
             schema = read_schema(db)
             if args.preview is not None:

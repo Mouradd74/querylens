@@ -87,6 +87,14 @@ python3 querylens.py path/to/shop.db --schema-json > schema.json
 
 Version 1 includes a map of table names to columns and an array of foreign keys. Each foreign key includes its child, parent, ordered column pairs and any resolution issue. Column key positions are one-based. A value of zero means the column is outside the primary key. The export contains schema metadata.
 
+Compare two exports after a migration.
+
+```sh
+python3 querylens.py --compare-schema before.json after.json
+```
+
+The comparison lists added, removed and changed tables and shows foreign key additions and removals. A table is marked changed when its column metadata or order changes. This compares the metadata QueryLens exports. Indexes, defaults and check constraints are outside that export.
+
 ## How it works
 
 | Module | Responsibility |
@@ -113,4 +121,4 @@ Tests cover read-only opening, missing files, composite keys, quoted identifiers
 
 ## Next milestone
 
-Compare two schema exports to review database changes. Natural-language suggestions are a later milestone.
+Expand migration reports to show exactly which columns changed. Natural-language suggestions are a later milestone.

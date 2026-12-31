@@ -93,7 +93,7 @@ Compare two exports after a migration.
 python3 querylens.py --compare-schema before.json after.json
 ```
 
-The comparison lists added, removed and changed tables and shows foreign key additions and removals. A table is marked changed when its column metadata or order changes. This compares the metadata QueryLens exports. Indexes, defaults and check constraints are outside that export.
+The comparison lists added, removed and changed tables and shows foreign key additions and removals. For changed tables, the report lists added, removed and modified columns, includes before and after metadata for modified columns, and flags when surviving columns changed order. This compares the metadata QueryLens exports. Indexes, defaults and check constraints are outside that export.
 
 ## How it works
 
@@ -121,4 +121,4 @@ Tests cover read-only opening, missing files, composite keys, quoted identifiers
 
 ## Next milestone
 
-Expand migration reports to show exactly which columns changed. Natural-language suggestions are a later milestone.
+Add a human-readable migration summary. Natural-language suggestions are a later milestone.

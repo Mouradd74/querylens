@@ -26,5 +26,21 @@ class ExportDiffTests(unittest.TestCase):
             }))
             self.assertEqual(compare_exports(base, head), {
                 "tables": {"added": ["new"], "removed": ["old"], "changed": ["people"]},
+                "columns": {"people": {"added": ["group_id"], "removed": [], "changed": [], "details": {}, "reordered": False}},
                 "foreign_keys": {"added": [{"child": "people", "parent": "new"}], "removed": []},
             })
+
+
+    def test_distinguishes_type_changes_from_column_moves(self):
+        with TemporaryDirectory() as folder:
+            base = Path(folder) / "base.json"
+            head = Path(folder) / "head.json"
+            original = {"name": "a", "declared_type": "TEXT"}
+            updated = {"name": "a", "declared_type": "INTEGER"}
+            for file, columns in [(base, [original, {"name": "b"}]), (head, [{"name": "b"}, updated])]:
+                file.write_text(json.dumps({
+                    "version": 1, "tables": {"sample": columns}, "foreign_keys": [],
+                }))
+            result = compare_exports(base, head)["columns"]["sample"]
+            self.assertTrue(result["reordered"])
+            self.assertEqual(result["details"], {"a": {"before": original, "after": updated}})

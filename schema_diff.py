@@ -1,8 +1,8 @@
 """Compare versioned QueryLens schema exports."""
 
+import json
 from collections import Counter
 from pathlib import Path
-import json
 
 
 def _load(path: Path) -> dict:
@@ -31,6 +31,23 @@ def compare_exports(base: Path, head: Path) -> dict:
     before, after = _load(base), _load(head)
     tables = _changes(before["tables"], after["tables"])
 
+    columns = {}
+    for table in tables["changed"]:
+        old = {column["name"]: column for column in before["tables"][table]}
+        new = {column["name"]: column for column in after["tables"][table]}
+        changes = _changes(old, new)
+        columns[table] = {
+            **changes,
+            "details": {
+                name: {"before": old[name], "after": new[name]}
+                for name in changes["changed"]
+            },
+            "reordered": (
+                [name for name in old if name in new]
+                != [name for name in new if name in old]
+            ),
+        }
+
     def foreign_keys(export):
         return Counter(
             json.dumps(key, sort_keys=True) for key in export["foreign_keys"]
@@ -39,6 +56,7 @@ def compare_exports(base: Path, head: Path) -> dict:
     old_keys, new_keys = foreign_keys(before), foreign_keys(after)
     return {
         "tables": tables,
+        "columns": columns,
         "foreign_keys": {
             "added": [json.loads(key) for key in sorted((new_keys - old_keys).elements())],
             "removed": [json.loads(key) for key in sorted((old_keys - new_keys).elements())],

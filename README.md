@@ -1,6 +1,6 @@
 # QueryLens
 
-A database explorer in progress. It inspects SQLite tables and their declared relationships in read-only mode.
+A database explorer in progress. It inspects SQLite schemas and helps you write joins when you know the tables you need but haven't seen how they connect.
 
 ## Try it
 
@@ -41,6 +41,48 @@ python3 querylens.py path/to/shop.db --relationships
 
 Each line lists a foreign key from the child table to its parent. Columns in a composite key stay together in declaration order. References with omitted target columns are resolved using the parent's primary key order. Unavailable targets are marked in the output.
 
+## Plan a join
+
+```sh
+python3 querylens.py --join shipments customers
+python3 querylens.py path/to/shop.db --join shipments customers
+```
+
+The demo follows `shipments → orders → customers` and prints this SQL for review.
+
+```sql
+SELECT t0.*
+FROM "main"."shipments" AS t0
+JOIN "main"."orders" AS t1
+  ON t1."id" = t0."order_id"
+JOIN "main"."customers" AS t2
+  ON t2."id" = t1."customer_id";
+```
+
+QueryLens displays up to five equally short paths. Two foreign keys between the same tables can represent different relationships, such as billing and shipping addresses. Check the `ON` conditions before choosing. An unknown table name or a missing path returns a nonzero exit status.
+
+## How it works
+
+| Module | Responsibility |
+| --- | --- |
+| `querylens.py` | Open databases, handle CLI arguments and present results |
+| `schema.py` | Read SQLite metadata and resolve declared foreign key columns |
+| `joins.py` | Find shortest paths and render SQL with quoted identifiers and table aliases |
+
+Each resolvable foreign key can be followed in either direction. Breadth-first search counts the minimum number of joins from the destination. The planner then follows paths that get one step closer at a time, which prevents cycles and lets it stop after finding enough alternatives. A composite foreign key contributes one graph edge and produces an equality predicate for each column pair.
+
+## Limits
+
+The planner uses declared foreign keys between distinct tables in the main SQLite schema. It does not infer undeclared relationships, validate constraint enforcement, or inspect row counts. Generated SQL uses inner joins and projects the first table’s columns. Joins can filter rows or produce repeated rows depending on the relationship and the data. QueryLens prints the SQL for review before you run it.
+
+## Tests
+
+```sh
+python3 -m unittest -v
+```
+
+Tests cover read-only opening, missing files, composite keys, quoted identifiers, cycles, disconnected tables and ambiguous relationships. The suite also executes one generated join against an in-memory database to verify its predicates.
+
 ## Next milestone
 
-Find a path between two tables and generate a join to review.
+Export a schema diagram for larger databases. Query previews and natural-language suggestions are later milestones.

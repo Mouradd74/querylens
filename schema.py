@@ -81,11 +81,13 @@ def read_schema(db: sqlite3.Connection) -> Schema:
                 pairs = tuple(
                     (source, key.name) for (source, _), key in zip(pairs, keys)
                 )
-            names = {identifier_key(column.name) for column in columns}
+            column_names = {identifier_key(column.name) for column in columns}
             issue = (
                 "referenced columns unavailable"
-                if any(target is None or identifier_key(target) not in names
-                       for _, target in pairs)
+                if any(
+                    target is None or identifier_key(target) not in column_names
+                    for _, target in pairs
+                )
                 else None
             )
             foreign_keys.append(ForeignKey(child, parent, pairs, issue))

@@ -5,6 +5,7 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
+from joins import find_joins, render_sql
 from schema import Schema, read_schema
 
 
@@ -71,8 +72,11 @@ def demo() -> list[str]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("database", nargs="?", type=Path, help="SQLite file")
-    parser.add_argument("--relationships", action="store_true",
-                        help="list declared foreign keys")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--relationships", action="store_true",
+                      help="list declared foreign keys")
+    mode.add_argument("--join", nargs=2, metavar=("FROM", "TO"),
+                      help="show SQL for the shortest foreign key paths")
     args = parser.parse_args()
     try:
         with open_database(args.database) as db:
@@ -80,8 +84,20 @@ def main() -> None:
         if args.relationships:
             print("\n".join(describe_relationships(schema)) or "No foreign keys found.")
             return
+        if args.join:
+            options = find_joins(schema, *args.join)
+            if not options.paths:
+                parser.exit(1, f"No declared join path between {options.source!r} and {options.target!r}.\n")
+            if len(options.paths) > 1:
+                print("Multiple shortest paths. Review the join predicates before choosing one.")
+            for index, path in enumerate(options.paths, 1):
+                route = " -> ".join([options.source, *(step.destination for step in path)])
+                print(f"\nPath {index}  {route}\n{render_sql(options.source, path)}")
+            if options.more_paths:
+                print("\nAdditional shortest paths omitted.")
+            return
         lines = describe_schema(schema)
-    except (OSError, sqlite3.Error) as error:
+    except (OSError, ValueError, sqlite3.Error) as error:
         parser.error(str(error))
     print("\n".join(lines) or "No user tables found.")
 

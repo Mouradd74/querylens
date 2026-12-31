@@ -2,38 +2,46 @@
 
 import argparse
 import sqlite3
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 
+from schema import Schema, read_schema
 
-def describe(db: sqlite3.Connection) -> list[str]:
-    tables = db.execute(
-        """SELECT name FROM pragma_table_list
-           WHERE schema = 'main' AND type = 'table'
-             AND name NOT GLOB 'sqlite_*'
-           ORDER BY name"""
-    )
+
+def describe_schema(schema: Schema) -> list[str]:
     lines = []
-    for (table,) in tables:
+    for table, columns in schema.tables.items():
         lines.append(table)
-        columns = db.execute(
-            """SELECT name, type, pk FROM pragma_table_xinfo(?, 'main')
-               ORDER BY cid""",
-            (table,),
-        )
-        for name, declared_type, key_position in columns:
-            key = f"  [PK {key_position}]" if key_position else ""
-            lines.append(f"  {name}  {declared_type or '(untyped)'}{key}")
+        for column in columns:
+            key = f"  [PK {column.key_position}]" if column.key_position else ""
+            lines.append(f"  {column.name}  {column.declared_type or '(untyped)'}{key}")
     return lines
 
 
-def inspect(path: Path) -> list[str]:
-    uri = path.resolve().as_uri() + "?mode=ro"
-    with closing(sqlite3.connect(uri, uri=True)) as db:
-        return describe(db)
+def describe(db: sqlite3.Connection) -> list[str]:
+    return describe_schema(read_schema(db))
 
 
-def demo() -> list[str]:
+def describe_relationships(schema: Schema) -> list[str]:
+    lines = []
+    for fk in schema.foreign_keys:
+        source = ", ".join(column for column, _ in fk.column_pairs)
+        target = ", ".join(column or "PRIMARY KEY" for _, column in fk.column_pairs)
+        suffix = f" [{fk.issue}]" if fk.issue else ""
+        lines.append(f"{fk.child} ({source}) -> {fk.parent} ({target}){suffix}")
+    return lines
+
+
+@contextmanager
+def open_database(path: Path | None):
+    if path is not None:
+        uri = path.resolve().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            db.execute("PRAGMA query_only = ON")
+            db.execute("BEGIN")
+            yield db
+        return
+
     with closing(sqlite3.connect(":memory:")) as db:
         db.executescript("""
             CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT);
@@ -42,16 +50,37 @@ def demo() -> list[str]:
                 customer_id INTEGER REFERENCES customers(id),
                 total_cents INTEGER
             );
+            CREATE TABLE shipments (
+                id INTEGER PRIMARY KEY,
+                order_id INTEGER REFERENCES orders(id)
+            );
         """)
+        yield db
+
+
+def inspect(path: Path) -> list[str]:
+    with open_database(path) as db:
+        return describe(db)
+
+
+def demo() -> list[str]:
+    with open_database(None) as db:
         return describe(db)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("database", nargs="?", type=Path, help="SQLite file")
+    parser.add_argument("--relationships", action="store_true",
+                        help="list declared foreign keys")
     args = parser.parse_args()
     try:
-        lines = inspect(args.database) if args.database else demo()
+        with open_database(args.database) as db:
+            schema = read_schema(db)
+        if args.relationships:
+            print("\n".join(describe_relationships(schema)) or "No foreign keys found.")
+            return
+        lines = describe_schema(schema)
     except (OSError, sqlite3.Error) as error:
         parser.error(str(error))
     print("\n".join(lines) or "No user tables found.")

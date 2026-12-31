@@ -30,3 +30,23 @@ class SchemaTests(unittest.TestCase):
             with self.assertRaises(sqlite3.OperationalError):
                 inspect(path)
             self.assertFalse(path.exists())
+
+    def test_foreign_keys_preserve_composite_order_and_show_missing_targets(self):
+        from querylens import describe_relationships
+        from schema import read_schema
+
+        with closing(sqlite3.connect(":memory:")) as db:
+            db.executescript("""
+                CREATE TABLE Parent (region TEXT, id INTEGER, PRIMARY KEY (id, region));
+                CREATE TABLE child (
+                    parent_id INTEGER, region TEXT, other INTEGER REFERENCES missing(id),
+                    FOREIGN KEY (parent_id, region) REFERENCES parent
+                );
+            """)
+            relationships = describe_relationships(read_schema(db))
+            self.assertEqual(len(relationships), 2)
+            self.assertIn("child (parent_id, region) -> Parent (id, region)", relationships)
+            self.assertIn(
+                "child (other) -> missing (id) [referenced table unavailable]",
+                relationships,
+            )

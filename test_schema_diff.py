@@ -44,3 +44,21 @@ class ExportDiffTests(unittest.TestCase):
             result = compare_exports(base, head)["columns"]["sample"]
             self.assertTrue(result["reordered"])
             self.assertEqual(result["details"], {"a": {"before": original, "after": updated}})
+
+    def test_summary_names_the_changed_column_and_foreign_key_pair(self):
+        from schema_diff import summarize
+
+        diff = {
+            "tables": {"added": [], "removed": [], "changed": ["orders"]},
+            "columns": {"orders": {
+                "added": ["owner"], "removed": [], "changed": [], "reordered": False,
+            }},
+            "foreign_keys": {"added": [
+                {"child": "orders", "parent": "customers", "column_pairs": [["owner", "id"]]},
+            ], "removed": []},
+        }
+        self.assertEqual(summarize(diff), "\n".join([
+            "Changed table 'orders'",
+            "  Added column 'owner'",
+            "Added foreign key 'orders' -> 'customers' ('owner' -> 'id')",
+        ]))

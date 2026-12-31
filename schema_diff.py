@@ -62,3 +62,31 @@ def compare_exports(base: Path, head: Path) -> dict:
             "removed": [json.loads(key) for key in sorted((old_keys - new_keys).elements())],
         },
     }
+
+
+def summarize(diff: dict) -> str:
+    """Present the migration comparison without requiring a JSON viewer."""
+    tables = diff["tables"]
+    lines = []
+    for kind in ("added", "removed"):
+        for table in tables[kind]:
+            lines.append(f"{kind.capitalize()} table {table!r}")
+    for table in tables["changed"]:
+        lines.append(f"Changed table {table!r}")
+        changes = diff["columns"][table]
+        for kind in ("added", "removed", "changed"):
+            for column in changes[kind]:
+                lines.append(f"  {kind.capitalize()} column {column!r}")
+        if changes["reordered"]:
+            lines.append("  Existing columns changed order")
+    for kind, keys in diff["foreign_keys"].items():
+        for foreign_key in keys:
+            pairs = ", ".join(
+                f"{source!r} -> {target!r}"
+                for source, target in foreign_key["column_pairs"]
+            )
+            lines.append(
+                f"{kind.capitalize()} foreign key "
+                f"{foreign_key['child']!r} -> {foreign_key['parent']!r} ({pairs})"
+            )
+    return "\n".join(lines) or "No schema changes found."

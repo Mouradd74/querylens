@@ -11,7 +11,7 @@ from diagram import render_dot
 from joins import find_joins, render_sql
 from preview import preview
 from schema import Schema, read_schema
-from schema_diff import compare_exports
+from schema_diff import compare_exports, summarize
 
 
 def describe_schema(schema: Schema) -> list[str]:
@@ -90,7 +90,10 @@ def main() -> None:
     mode.add_argument("--preview", metavar="TABLE", help="read a small sample as JSON")
     parser.add_argument("--limit", type=int, help="preview row limit (default 10)")
     parser.add_argument("--column", action="append", help="column to preview (repeatable)")
+    parser.add_argument("--summary", action="store_true", help="print a plain-text migration summary")
     args = parser.parse_args()
+    if args.summary and not args.compare_schema:
+        parser.error("--summary requires --compare-schema")
     if args.preview is None and (args.limit is not None or args.column):
         parser.error("--limit and --column require --preview")
     if args.compare_schema and args.database:
@@ -98,7 +101,7 @@ def main() -> None:
     try:
         if args.compare_schema:
             diff = compare_exports(*args.compare_schema)
-            print(json.dumps(diff, indent=2))
+            print(summarize(diff) if args.summary else json.dumps(diff, indent=2))
             return
         with open_database(args.database) as db:
             schema = read_schema(db)

@@ -1,0 +1,29 @@
+name: Checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest -v
+      - name: Run the built-in demo through the CLI
+        run: |
+          python querylens.py --relationships
+          python querylens.py --join shipments customers
+          python querylens.py --preview customers --column name --limit 1
+          python querylens.py --schema-json > schema.json
+          python querylens.py --compare-schema schema.json schema.json --summary

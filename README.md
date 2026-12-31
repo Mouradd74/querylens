@@ -122,3 +122,5 @@ Tests cover read-only opening, missing files, composite keys, quoted identifiers
 ## Next milestone
 
 Validate schema changes against a snapshot in CI. Natural-language suggestions are a later milestone.
+
+GitHub Actions runs the tests and CLI demo on Python 3.10 and 3.13. The CI database is the same in-memory demo used by the local commands.

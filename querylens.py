@@ -84,15 +84,16 @@ def main() -> None:
                       help="show SQL for the shortest foreign key paths")
     mode.add_argument("--preview", metavar="TABLE", help="read a small sample as JSON")
     parser.add_argument("--limit", type=int, help="preview row limit (default 10)")
+    parser.add_argument("--column", action="append", help="column to preview (repeatable)")
     args = parser.parse_args()
-    if args.limit is not None and args.preview is None:
-        parser.error("--limit requires --preview")
+    if args.preview is None and (args.limit is not None or args.column):
+        parser.error("--limit and --column require --preview")
     try:
         with open_database(args.database) as db:
             schema = read_schema(db)
             if args.preview is not None:
                 limit = 10 if args.limit is None else args.limit
-                print(json.dumps(preview(db, schema, args.preview, limit), indent=2))
+                print(json.dumps(preview(db, schema, args.preview, limit, args.column), indent=2))
                 return
         if args.diagram:
             print(render_dot(schema))

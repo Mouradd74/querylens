@@ -73,11 +73,11 @@ QueryLens exports Graphviz DOT. Install Graphviz only if you want to render the 
 ## Preview a table
 
 ```sh
-python3 querylens.py --preview customers --limit 2
+python3 querylens.py --preview customers --limit 2 --column name
 python3 querylens.py path/to/shop.db --preview customers --limit 10
 ```
 
-Preview prints local row values as JSON and represents blobs by their sizes. Use it only for tables you intend to inspect. The default is 10 rows, with a maximum of 100. Samples have no guaranteed order. Schema inspection, diagrams and join planning still use metadata.
+Repeat `--column` to select fields in the order you want. Preview prints local row values as JSON and represents blobs by their sizes. Use it only for tables you intend to inspect. The default is 10 rows, with a maximum of 100. Samples have no guaranteed order. Schema inspection, diagrams and join planning still use metadata.
 
 ## How it works
 
@@ -105,4 +105,4 @@ Tests cover read-only opening, missing files, composite keys, quoted identifiers
 
 ## Next milestone
 
-Add a column picker to preview only the fields you need. Natural-language suggestions are a later milestone.
+Add a structured schema export for other tools. Natural-language suggestions are a later milestone.

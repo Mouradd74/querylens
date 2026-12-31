@@ -70,12 +70,22 @@ dot -Tsvg schema.dot -o schema.svg
 
 QueryLens exports Graphviz DOT. Install Graphviz only if you want to render the file locally. Each table is a node and each resolved foreign key is an arrow labeled with its column pairs. Use `--relationships` to see unresolved references.
 
+## Preview a table
+
+```sh
+python3 querylens.py --preview customers --limit 2
+python3 querylens.py path/to/shop.db --preview customers --limit 10
+```
+
+Preview prints local row values as JSON and represents blobs by their sizes. Use it only for tables you intend to inspect. The default is 10 rows, with a maximum of 100. Samples have no guaranteed order. Schema inspection, diagrams and join planning still use metadata.
+
 ## How it works
 
 | Module | Responsibility |
 | --- | --- |
 | `querylens.py` | Open databases, handle CLI arguments and present results |
 | `schema.py` | Read SQLite metadata and resolve declared foreign key columns |
+| `preview.py` | Read an explicitly requested table sample |
 | `diagram.py` | Write a Graphviz diagram from the same schema metadata |
 | `joins.py` | Find shortest paths and render SQL with quoted identifiers and table aliases |
 
@@ -95,4 +105,4 @@ Tests cover read-only opening, missing files, composite keys, quoted identifiers
 
 ## Next milestone
 
-Add a small local query preview. Natural-language suggestions are a later milestone.
+Add a column picker to preview only the fields you need. Natural-language suggestions are a later milestone.

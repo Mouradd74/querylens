@@ -1,12 +1,14 @@
-"""Inspect a SQLite schema without reading application rows."""
+"""Inspect a SQLite schema and optionally preview a small table sample."""
 
 import argparse
+import json
 import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
 from diagram import render_dot
 from joins import find_joins, render_sql
+from preview import preview
 from schema import Schema, read_schema
 
 
@@ -56,6 +58,7 @@ def open_database(path: Path | None):
                 id INTEGER PRIMARY KEY,
                 order_id INTEGER REFERENCES orders(id)
             );
+            INSERT INTO customers VALUES (1, 'Alex'), (2, 'Sam');
         """)
         yield db
 
@@ -79,10 +82,18 @@ def main() -> None:
                       help="list declared foreign keys")
     mode.add_argument("--join", nargs=2, metavar=("FROM", "TO"),
                       help="show SQL for the shortest foreign key paths")
+    mode.add_argument("--preview", metavar="TABLE", help="read a small sample as JSON")
+    parser.add_argument("--limit", type=int, help="preview row limit (default 10)")
     args = parser.parse_args()
+    if args.limit is not None and args.preview is None:
+        parser.error("--limit requires --preview")
     try:
         with open_database(args.database) as db:
             schema = read_schema(db)
+            if args.preview is not None:
+                limit = 10 if args.limit is None else args.limit
+                print(json.dumps(preview(db, schema, args.preview, limit), indent=2))
+                return
         if args.diagram:
             print(render_dot(schema))
             return

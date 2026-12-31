@@ -61,12 +61,22 @@ JOIN "main"."customers" AS t2
 
 QueryLens displays up to five equally short paths. Two foreign keys between the same tables can represent different relationships, such as billing and shipping addresses. Check the `ON` conditions before choosing. An unknown table name or a missing path returns a nonzero exit status.
 
+## Export a schema diagram
+
+```sh
+python3 querylens.py --diagram > schema.dot
+dot -Tsvg schema.dot -o schema.svg
+```
+
+QueryLens exports Graphviz DOT. Install Graphviz only if you want to render the file locally. Each table is a node and each resolved foreign key is an arrow labeled with its column pairs. Use `--relationships` to see unresolved references.
+
 ## How it works
 
 | Module | Responsibility |
 | --- | --- |
 | `querylens.py` | Open databases, handle CLI arguments and present results |
 | `schema.py` | Read SQLite metadata and resolve declared foreign key columns |
+| `diagram.py` | Write a Graphviz diagram from the same schema metadata |
 | `joins.py` | Find shortest paths and render SQL with quoted identifiers and table aliases |
 
 Each resolvable foreign key can be followed in either direction. Breadth-first search counts the minimum number of joins from the destination. The planner then follows paths that get one step closer at a time, which prevents cycles and lets it stop after finding enough alternatives. A composite foreign key contributes one graph edge and produces an equality predicate for each column pair.
@@ -85,4 +95,4 @@ Tests cover read-only opening, missing files, composite keys, quoted identifiers
 
 ## Next milestone
 
-Export a schema diagram for larger databases. Query previews and natural-language suggestions are later milestones.
+Add a small local query preview. Natural-language suggestions are a later milestone.

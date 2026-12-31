@@ -5,6 +5,7 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
+from diagram import render_dot
 from joins import find_joins, render_sql
 from schema import Schema, read_schema
 
@@ -73,6 +74,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("database", nargs="?", type=Path, help="SQLite file")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--diagram", action="store_true", help="export Graphviz DOT")
     mode.add_argument("--relationships", action="store_true",
                       help="list declared foreign keys")
     mode.add_argument("--join", nargs=2, metavar=("FROM", "TO"),
@@ -81,6 +83,9 @@ def main() -> None:
     try:
         with open_database(args.database) as db:
             schema = read_schema(db)
+        if args.diagram:
+            print(render_dot(schema))
+            return
         if args.relationships:
             print("\n".join(describe_relationships(schema)) or "No foreign keys found.")
             return

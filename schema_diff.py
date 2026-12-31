@@ -64,6 +64,10 @@ def compare_exports(base: Path, head: Path) -> dict:
     }
 
 
+def has_changes(diff: dict) -> bool:
+    return any(diff["tables"].values()) or any(diff["foreign_keys"].values())
+
+
 def summarize(diff: dict) -> str:
     """Present the migration comparison without requiring a JSON viewer."""
     tables = diff["tables"]

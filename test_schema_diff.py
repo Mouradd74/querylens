@@ -62,3 +62,23 @@ class ExportDiffTests(unittest.TestCase):
             "  Added column 'owner'",
             "Added foreign key 'orders' -> 'customers' ('owner' -> 'id')",
         ]))
+
+    def test_cli_exit_status_for_schema_drift(self):
+        import subprocess
+        import sys
+
+        with TemporaryDirectory() as folder:
+            before = Path(folder) / "before.json"
+            after = Path(folder) / "after.json"
+            before.write_text('{"version":1,"tables":{},"foreign_keys":[]}')
+            after.write_text('{"version":1,"tables":{"people":[]},"foreign_keys":[]}')
+            def compare(path):
+                return subprocess.run(
+                    [sys.executable, "querylens.py", "--compare-schema", str(before),
+                     str(path), "--summary", "--fail-on-change"],
+                    capture_output=True, text=True,
+                )
+            self.assertEqual(compare(before).returncode, 0)
+            changed = compare(after)
+            self.assertEqual(changed.returncode, 1)
+            self.assertIn("Added table 'people'", changed.stdout)
